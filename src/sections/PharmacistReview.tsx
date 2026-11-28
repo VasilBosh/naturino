@@ -62,6 +62,11 @@ const storeGroups: StoreGroup[] = [
         address: 'гр. София, кв. Манастирски ливади-запад ул. Казбек 57Б, магазин Amaya Organics',
         type: 'Специализиран магазин',
       },
+      {
+        name: 'Перла 1',
+        address: 'София, ж.г. Зоопарк, ул. „Чавдар Мутафов“ 37, 1700 София',
+        type: 'Специализиран магазин',
+      },
     ],
   },
   {
@@ -271,7 +276,7 @@ export function PharmacistReview() {
                   <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2 min-w-0">
 
                     <span className="shrink-0 text-3xl sm:text-5xl font-black leading-none text-amber-300">
-                      12
+                      13
                     </span>
 
                     <span className="min-w-0 text-xl sm:text-2xl font-black leading-tight break-words pb-1">
@@ -282,7 +287,7 @@ export function PharmacistReview() {
 
                   <p className="mt-4 w-full min-w-0 text-sm sm:text-base leading-relaxed text-emerald-100 break-words">
                     <strong className="text-white">
-                      11 обекта са налични сега,
+                      12 обекта са налични сега,
                     </strong>{' '}
                     а новият обект на Аптеки Апостолов в Пловдив се
                     присъединява към мрежата{' '}
@@ -538,7 +543,7 @@ export function PharmacistReview() {
                 </div>
 
                 <p className="mt-2 text-lg sm:text-xl font-black text-white break-words">
-                  12 партньорски обекта • 6 града
+                  13 партньорски обекта • 6 града
                 </p>
 
               </div>
