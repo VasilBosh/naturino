@@ -29,6 +29,7 @@ const logos: Logo[] = [
   { src: '/logo/Amaya.webp',       alt: 'Amaya Organics',          sizeClasses: 'w-28 sm:w-40' },
   { src: '/logo/tkpharm.webp',     alt: 'TK Pharm',                sizeClasses: 'w-40 sm:w-40' },
   { src: '/logo/perla.webp',       alt: 'Perla 1',                 sizeClasses: 'w-50 sm:w-50' },
+  { src: '/logo/Floris.webp',      alt: 'Floris',                  sizeClasses: 'w-40 sm:w-40' },
   // ---- нов партньор -> добави ред тук ----
 ];
 
