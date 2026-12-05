@@ -12,7 +12,7 @@ import {
 type StoreGroup = {
   city: string;
   count: number;
-  comingSoon?: boolean; // true → показва "От ноември"
+  comingSoon?: boolean; // true → показва "скоро"
   stores: { name: string; address: string; type: string; status?: string }[];
 };
 
@@ -50,7 +50,7 @@ const storeGroups: StoreGroup[] = [
   },
   {
     city: 'София',
-    count: 2,
+    count: 3,
     stores: [
       {
         name: 'Денонощна аптека Новедес',
@@ -64,7 +64,7 @@ const storeGroups: StoreGroup[] = [
       },
       {
         name: 'Перла 1',
-        address: 'София, ж.г. Зоопарк, ул. „Чавдар Мутафов“ 37, 1700 София',
+        address: 'София, ж.к. Зоопарк, ул. „Чавдар Мутафов“ 37, 1700 София',
         type: 'Специализиран магазин',
       },
     ],
@@ -107,9 +107,9 @@ const storeGroups: StoreGroup[] = [
     count: 1,
     stores: [
       {
-        name: 'Дрогерия Флорис“',
+        name: 'Дрогерия Флорис',
         address: 'ул. „Елин Пелин“ №10',
-        type: 'Специализиран магазин',
+        type: 'Дрогерия',
       },
     ],
   },
@@ -126,7 +126,7 @@ const storeGroups: StoreGroup[] = [
         name: 'Аптека Апостолов',
         address: 'бул. "Освобождение" 42, Парк Лаута',
         type: 'Аптека',
-        status: 'ОТ НОЕМВРИ',
+        status: 'СКОРО',
       },
     ],
   },
@@ -303,7 +303,7 @@ export function PharmacistReview() {
                     а новият обект на Аптеки Апостолов в Пловдив се
                     присъединява към мрежата{' '}
                     <strong className="text-amber-300">
-                      от ноември.
+                      скоро.
                     </strong>
                   </p>
 
@@ -477,7 +477,7 @@ export function PharmacistReview() {
                     {group.comingSoon && (
                       <div className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1.5 text-[10px] font-black uppercase tracking-wide text-slate-900">
                         <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                        <span>От ноември</span>
+                        <span>Скоро</span>
                       </div>
                     )}
 

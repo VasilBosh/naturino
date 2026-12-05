@@ -36,7 +36,15 @@ const logos: Logo[] = [
 /** Скорост: секунди за едно пълно превъртане. По-голямо число = по-бавно. */
 const SECONDS_PER_LOOP = 45;
 
-export default function PartnerLogos({ className = '' }: { className?: string }) {
+export default function PartnerLogos({
+  className = '',
+  fade = 'slate',
+}: {
+  className?: string;
+  /** цвят на избледняването в краищата — да съвпада с фона отдолу */
+  fade?: 'slate' | 'white';
+}) {
+  const fadeFrom = fade === 'white' ? 'from-white' : 'from-slate-50';
   // Два пъти един и същ списък -> безкрайна лента без прекъсване
   const track = [...logos, ...logos];
 
@@ -63,8 +71,8 @@ export default function PartnerLogos({ className = '' }: { className?: string })
       `}</style>
 
       {/* Меко избледняване в краищата на лентата */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r from-slate-50 to-transparent z-10" />
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l from-slate-50 to-transparent z-10" />
+      <div className={`pointer-events-none absolute inset-y-0 left-0 w-10 sm:w-20 bg-gradient-to-r ${fadeFrom} to-transparent z-10`} />
+      <div className={`pointer-events-none absolute inset-y-0 right-0 w-10 sm:w-20 bg-gradient-to-l ${fadeFrom} to-transparent z-10`} />
 
       <div className="logo-marquee__track flex w-max items-center">
         {track.map((logo, index) => (

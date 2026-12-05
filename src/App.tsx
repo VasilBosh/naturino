@@ -58,12 +58,12 @@ function LandingPage() {
     <>
       <FloatingChat />
       <Hero />
+      <ReviewsSlider />
       <TrustHero />
       <Problem />
       <VideoTrust />
       <Solution />
       <Packages id="paketi-gore" />
-      <ReviewsSlider />
       <ComparisonSection />
       <PharmacistReview />
       <Benefits />
