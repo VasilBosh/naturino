@@ -56,6 +56,17 @@ const BACKUP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzKKvDPfL63m5
 const newLeadId = () => 'lead_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
 
 
+// Чете бисквитка по име (за Facebook CAPI: _fbp и _fbc). Никога не хвърля грешка.
+const readCookie = (name: string): string => {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  } catch {
+    return '';
+  }
+};
+
+
 // ==========================================================
 // 🛡️ CLOUDFLARE TURNSTILE — проверка „човек ли е“
 // Site Key е ПУБЛИЧЕН ключ — безопасно е да стои в кода.
@@ -798,9 +809,13 @@ export function Checkout() {
       streetName: delivery.streetName,
       streetNo: delivery.streetNo,
       isAutomat: delivery.isAutomat ? 'Да' : 'Не',
-      // НОВО: връзка с изоставената количка (скриптът я маха, щом поръчката мине)
+       // НОВО: връзка с изоставената количка (скриптът я маха, щом поръчката мине)
       leadId: leadIdRef.current,
       turnstileToken,
+      // НОВО: за Facebook CAPI — браузърът и бисквитките на пиксела (по-добро съвпадение в Meta)
+      ua: navigator.userAgent,
+      fbp: readCookie('_fbp'),
+      fbc: readCookie('_fbc'),
     };
 
     const payload = JSON.stringify(orderData);
