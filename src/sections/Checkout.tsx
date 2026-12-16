@@ -6,6 +6,14 @@ import { Label } from '@/components/ui/label';
 import { UpsellFlow, type OrderSnapshot } from './UpsellFlow';
 import { CourierPicker, type CourierSelection } from '../components/CourierPicker';
 import { trackGoogleAdsPurchase } from '../utils/googleAds';
+// 🚚 Цената на доставката идва от куриера (Спиди/Еконт) — виж utils/shippingQuote.ts
+import {
+  SHIPPING_FALLBACK,
+  SHIP_LABEL,
+  shipKindOf,
+  quoteKeyOf,
+  fetchShippingQuote,
+} from '../utils/shippingQuote';
 // 💶 Пакетни цени — единственото място с цените е utils/pricing.ts
 // (там е и MAX_QUANTITY — максимално количество в една поръчка)
 import {
@@ -25,28 +33,27 @@ import {
 } from '../utils/pricing';
 
 // ==========================================================
-// 🚚 НОВО: ЦЕНИ ЗА ДОСТАВКА — САМО ЗА ПОКАЗВАНЕ ПРЕД КЛИЕНТА
-// Показват се в чекаута, в ъпсела и в имейла.
-// В таблицата и към Tradefy НЕ се записват — там остава само цената на продуктите.
-// ⚠️ Ако смениш цена тук — смени я и в Apps Script (SHIPPING_...)
-//    и в Cloudflare воркъра за Tradefy (CONFIG.SHIPPING_...).
+// 🚚 ЦЕНА ЗА ДОСТАВКА — пита се куриерът (Спиди/Еконт) по твоя договор,
+// както „Пресмята се автоматично“ в Maxcart. Виж utils/shippingQuote.ts.
+// Ако куриерът не отговори — резервните цени SHIPPING_FALLBACK (2,50 / 3,75 / 4,50).
+// Цената отива към скрипта (shippingFee) → Таблица 2, колона „Shipping Fee“ → Tradefy.
 // ==========================================================
-const SHIPPING = { automat: 2.5, office: 3.75, address: 4.5 } as const;
 
 // 23.9 -> "23,90 €"
 const eur = (n: number) => n.toFixed(2).replace('.', ',') + ' €';
 
-// Цена и текст на доставката според избора. null = още не е избрано докрай
-// (напр. избран е "до офис", но още не е посочен конкретен офис/автомат).
-const getShipping = (d: CourierSelection | null): { fee: number; label: string } | null => {
-  if (!d) return null;
-  if (d.deliveryType === 'address') return { fee: SHIPPING.address, label: 'Доставка до адрес' };
-  if (d.deliveryType === 'office' && d.officeId != null && String(d.officeId) !== '') {
-    return d.isAutomat
-      ? { fee: SHIPPING.automat, label: 'Доставка до автомат' }
-      : { fee: SHIPPING.office, label: 'Доставка до офис' };
-  }
-  return null;
+// Доставката за показване. null = още не е избрано докрай (няма офис / няма град).
+// fee = null → цената още се изчислява.
+type ShippingView = { fee: number | null; label: string };
+const getShipping = (
+  d: CourierSelection | null,
+  key: string | null,
+  quote: { key: string; fee: number | null } | null,
+): ShippingView | null => {
+  const kind = shipKindOf(d);
+  if (!kind || !key) return null;
+  if (!quote || quote.key !== key) return { fee: null, label: SHIP_LABEL[kind] };   // изчислява се
+  return { fee: quote.fee ?? SHIPPING_FALLBACK[kind], label: SHIP_LABEL[kind] };    // от куриера или резервна
 };
 
 // Google Apps Script адреси (същите като досега)
@@ -102,6 +109,8 @@ export function Checkout() {
   const [packSize, setPackSize] = useState<number | null>(null);
   const [packInput, setPackInput] = useState('1');
   const [delivery, setDelivery] = useState<CourierSelection | null>(null);
+  // 🚚 Последната цена от куриера: за кой избор (key) и колко е (null = куриерът не отговори → резервна)
+  const [shipQuote, setShipQuote] = useState<{ key: string; fee: number | null } | null>(null);
 
   // 🔧 ПРОМЯНА 1: беше useState(false) — сега пази КОНКРЕТНОТО съобщение за грешка,
   // за да казваме на клиента точно кое поле липсва, вместо общо "изберете доставка".
@@ -626,8 +635,28 @@ export function Checkout() {
 
   // 🚚 НОВО: доставка + общо дължимо — САМО за показване.
   // Към таблицата, Tradefy и Facebook продължава да отива totalPrice (само продуктите).
-  const shipping = getShipping(delivery);
-  const grandTotal = Number(totalPrice) + (shipping && !freeShipping ? shipping.fee : 0);
+  const shipQuoteKey = quoteKeyOf(delivery, Number(totalPrice), quantity);
+  const shipping = getShipping(delivery, shipQuoteKey, shipQuote);
+  const shipKnown = freeShipping || (shipping != null && shipping.fee != null);
+  const grandTotal = Number(totalPrice) + (shipping && shipping.fee != null && !freeShipping ? shipping.fee : 0);
+
+  // 🚚 Питаме куриера за цената, щом изборът се смени (с малко изчакване, докато клиентът пише)
+  const shipLatestRef = useRef({ delivery, total: Number(totalPrice), quantity });
+  useEffect(() => {
+    shipLatestRef.current = { delivery, total: Number(totalPrice), quantity };
+  });
+  useEffect(() => {
+    if (!shipQuoteKey) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      const { delivery: d, total, quantity: q } = shipLatestRef.current;
+      if (!d) return;
+      fetchShippingQuote(d, total, q).then((fee) => {
+        if (alive) setShipQuote({ key: shipQuoteKey, fee });
+      });
+    }, 300);
+    return () => { alive = false; clearTimeout(timer); };
+  }, [shipQuoteKey]);
 
   // ==========================================================
   // ИЗОСТАВЕНИ КОЛИЧКИ (НОВО)
@@ -774,8 +803,18 @@ export function Checkout() {
 
     const currentTotal = Number(totalPrice);
     const currentQuantity = quantity;
-    // 🚚 НОВО: доставката към момента на поръчката (само за ъпсела/екрана „Благодаря“)
-    const currentShipping = getShipping(delivery);
+    // 🚚 Доставката към момента на поръчката: цената от куриера (обикновено вече е готова;
+    //    иначе чакаме до 4 сек.), а ако не отговори — резервната цена.
+    const shipKind = shipKindOf(delivery);
+    let currentShipping: { fee: number; label: string; source: string } | null = null;
+    if (shipKind && delivery) {
+      const courierFee = await fetchShippingQuote(delivery, currentTotal, currentQuantity);
+      currentShipping = {
+        fee: courierFee ?? SHIPPING_FALLBACK[shipKind],
+        label: SHIP_LABEL[shipKind],
+        source: courierFee != null ? String(delivery.courier) : 'fixed',
+      };
+    }
     const eventId = 'order_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
 
     const isTestOrder = finalName.toLowerCase().includes('test');
@@ -809,6 +848,9 @@ export function Checkout() {
       streetName: delivery.streetName,
       streetNo: delivery.streetNo,
       isAutomat: delivery.isAutomat ? 'Да' : 'Не',
+      // 🚚 Цената на доставката (от куриера или резервната) — скриптът я проверява и записва в Таблица 2
+      shippingFee: currentShipping ? currentShipping.fee : '',
+      shippingSource: currentShipping ? currentShipping.source : '',
        // НОВО: връзка с изоставената количка (скриптът я маха, щом поръчката мине)
       leadId: leadIdRef.current,
       turnstileToken,
@@ -1625,29 +1667,22 @@ export function Checkout() {
                       </span>
                       {freeShipping ? (
                         <span className="font-black text-emerald-600 whitespace-nowrap">
-                          {shipping && <span className="line-through text-slate-400 font-semibold mr-1.5">{eur(shipping.fee)}</span>}
+                          {shipping && shipping.fee != null && <span className="line-through text-slate-400 font-semibold mr-1.5">{eur(shipping.fee)}</span>}
                           Безплатна
                         </span>
-                      ) : shipping ? (
+                      ) : shipping && shipping.fee != null ? (
                         <span className="font-bold text-slate-800 whitespace-nowrap">{eur(shipping.fee)}</span>
+                      ) : shipping ? (
+                        <span className="text-slate-400 font-semibold whitespace-nowrap animate-pulse">изчислява се…</span>
                       ) : (
-                        <span className="text-slate-400 font-semibold whitespace-nowrap">от {eur(SHIPPING.automat)}</span>
+                        <span className="text-slate-400 font-semibold text-xs text-right leading-tight">цената се изчислява след избор на адрес</span>
                       )}
                     </div>
                   </div>
 
-                  {/* Подсказка с цените, докато доставката не е избрана докрай */}
-                  {!shipping && !freeShipping && (
-                    <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
-                      <span className="bg-amber-50 text-amber-800 border border-amber-200 rounded-full px-2 py-0.5">Автомат {eur(SHIPPING.automat)}</span>
-                      <span className="bg-amber-50 text-amber-800 border border-amber-200 rounded-full px-2 py-0.5">Офис {eur(SHIPPING.office)}</span>
-                      <span className="bg-amber-50 text-amber-800 border border-amber-200 rounded-full px-2 py-0.5">Адрес {eur(SHIPPING.address)}</span>
-                    </div>
-                  )}
-
                   <div className="border-t border-dashed border-amber-200 mt-3 pt-3 flex items-center justify-between gap-3">
                     <span className="text-slate-800 font-black">
-                      {shipping || freeShipping ? 'Общо дължимо:' : 'Общо без доставка:'}
+                      {shipKnown ? 'Общо дължимо:' : 'Общо без доставка:'}
                     </span>
                     <span className={`text-2xl font-black whitespace-nowrap ${isPromoValid ? 'text-emerald-600' : 'text-amber-600'}`}>
                       {eur(grandTotal)}
@@ -1674,7 +1709,7 @@ export function Checkout() {
                     </span>
                     <span className="text-xs md:text-sm font-bold opacity-95">
                       {/* 🚚 НОВО: щом доставката е избрана — показваме точната сума */}
-                      {shipping || freeShipping ? `плащаш ${eur(grandTotal)} при получаване` : 'плащаш при получаване'}
+                      {shipKnown ? `плащаш ${eur(grandTotal)} при получаване` : 'плащаш при получаване'}
                     </span>
                   </span>
 
