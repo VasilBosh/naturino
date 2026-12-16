@@ -511,7 +511,7 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
           <MapPin className="w-4 h-4 text-amber-600" /> Начин на доставка <span className="text-red-500">*</span>
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <TypeCard active={deliveryType === 'office'} onClick={() => setDeliveryType('office')} icon={<Building2 className="w-5 h-5" />} label="До офис" />
+          <TypeCard active={deliveryType === 'office'} onClick={() => setDeliveryType('office')} icon={<Building2 className="w-5 h-5" />} label="До офис/кутия" />
           <TypeCard active={deliveryType === 'address'} onClick={() => setDeliveryType('address')} icon={<Home className="w-5 h-5" />} label="До адрес" />
         </div>
       </div>
@@ -615,7 +615,7 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
       {deliveryType === 'office' && (
         <div ref={officeBoxRef} className="relative">
           <label className="text-amber-900 text-sm font-bold mb-1.5 flex items-center gap-1.5">
-            <Building2 className="w-4 h-4 text-amber-600" /> Изберете офис <span className="text-red-500">*</span>
+            <Building2 className="w-4 h-4 text-amber-600" /> Изберете офис/кутия <span className="text-red-500">*</span>
           </label>
 
           <button
@@ -629,7 +629,7 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
             } ${office ? 'ring-2 ring-emerald-400 border-emerald-300' : ''}`}
           >
             <span className={`min-w-0 truncate ${office ? 'text-slate-800 font-medium' : 'text-slate-400'}`}>
-              {office ? office.name : (city ? 'Изберете офис от списъка' : 'Първо изберете населено място')}
+              {office ? office.name : (city ? 'Изберете офис/кутия от списъка' : 'Първо изберете населено място')}
             </span>
             {office ? <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" /> : <ChevronDown className="w-4 h-4 text-amber-500 flex-shrink-0" />}
           </button>
