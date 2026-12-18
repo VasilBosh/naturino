@@ -777,7 +777,7 @@ export function Hero() {
                     <Star key={i} className="w-4 h-4 md:w-5 md:h-5 text-amber-400 fill-amber-400" />
                   ))}
                 </div>
-                <span className="text-xs md:text-sm font-medium">5.0/5 от 57,000+ родители</span>
+                <span className="text-xs md:text-sm font-medium">4.9/5 от 57,000+ родители</span>
               </div>
 
               {/* Коментарът от Facebook (Скалиран и позициониран правилно под тях) */}
