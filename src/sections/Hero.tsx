@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Shield, Star, Phone, Award, ShoppingCart, ChevronDown } from 'lucide-react';
+import { PartnerButton } from './PartnerModal';
 
 /* ============================================================
    ГАЛЕРИЯ В ХЕРОТО
@@ -626,6 +627,7 @@ export function Hero() {
             </div>
           </div>
           <div className="flex items-center gap-2 md:gap-4">
+            <PartnerButton />
             <div className="hidden sm:flex items-center gap-2 text-white/80">
               <Phone className="w-5 h-5" />
               <span className="text-base font-medium">0896 783 751</span>
