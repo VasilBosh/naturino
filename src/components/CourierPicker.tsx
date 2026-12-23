@@ -76,6 +76,24 @@ function toCyrillic(q: string): string {
   return /[a-z]/i.test(q) ? translit(q) : q;
 }
 
+// 🔎 Търсене в списъка с офиси (като в MaxCart): „лазар“, „бенковски лазар“, „lazar“ → само съвпадащите
+function normOffice(s: string): string {
+  return toCyrillic(String(s || '').toLowerCase())
+    .replace(/ё/g, 'е')
+    .replace(/[„“"'`.,;:()№#/\\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+const OFFICE_STOP = new Set(['ул', 'бул', 'кв', 'жк', 'ж', 'к', 'бл', 'пл', 'гр', 'офис', 'автомат']);
+function filterOffices(list: OfficeHit[], raw: string): OfficeHit[] {
+  const words = normOffice(raw).split(' ').filter((w) => w && !OFFICE_STOP.has(w));
+  if (words.length === 0) return list;
+  return list.filter((o) => {
+    const hay = normOffice(`${o.name} ${o.address}`);
+    return words.every((w) => hay.includes(w));
+  });
+}
+
 // =====================================================================
 // 🔧 УМНО РАЗПОЗНАВАНЕ НА НАСЕЛЕНО МЯСТО
 // Целта: клиентът да не може да остане с „написан, но неизбран“ град.
@@ -303,6 +321,7 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
   const [office, setOffice] = useState<OfficeHit | null>(null);
   const [officesLoading, setOfficesLoading] = useState(false);
   const [officeOpen, setOfficeOpen] = useState(false);
+  const [officeQuery, setOfficeQuery] = useState('');           // 🔎 текст за търсене на офис
 
   const [streetQuery, setStreetQuery] = useState('');
   const [streetHits, setStreetHits] = useState<AddressHit[]>([]);
@@ -316,6 +335,7 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
 
   const cityBoxRef = useRef<HTMLDivElement>(null);
   const officeBoxRef = useRef<HTMLDivElement>(null);
+  const officeSearchRef = useRef<HTMLInputElement>(null);
   const streetBoxRef = useRef<HTMLDivElement>(null);
 
   // 🔧 помощни за полето за град
@@ -403,6 +423,7 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
   // Избран град + тип офис → зареждаме офисите
   useEffect(() => {
     if (!city || deliveryType !== 'office') return;
+    setOfficeQuery('');
     setOfficesLoading(true);
     setOfficeOpen(true);
     getOffices(courier, city.id)
@@ -410,6 +431,14 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
       .catch(() => setOffices([]))
       .finally(() => setOfficesLoading(false));
   }, [courier, city, deliveryType]);
+
+  // 🔎 Щом списъкът с офиси е отворен и зареден — курсорът мига в полето за писане (като в MaxCart)
+  useEffect(() => {
+    if (officeOpen && !officesLoading && offices.length > 0) {
+      const t = setTimeout(() => officeSearchRef.current?.focus({ preventScroll: true }), 0);
+      return () => clearTimeout(t);
+    }
+  }, [officeOpen, officesLoading, offices.length]);
 
   // Търсене на улица + квартал (debounce 300ms)
   useEffect(() => {
@@ -622,7 +651,7 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
             id="office-input"
             type="button"
             // 🔧 без избран град не „мълчи“, а връща клиента в полето за град
-            onClick={() => { if (!city) { nudgeCity(); return; } setOfficeOpen((v) => !v); }}
+            onClick={() => { if (!city) { nudgeCity(); return; } setOfficeQuery(''); setOfficeOpen((v) => { if (!v) setTimeout(() => officeSearchRef.current?.focus(), 0); return !v; }); }}
             title={office ? office.name : ''}
             className={`w-full min-w-0 flex items-center justify-between gap-2 bg-white border border-amber-200 h-12 text-base rounded-xl px-3 shadow-sm outline-none text-left ${
               !city ? 'opacity-60' : 'hover:border-amber-300'
@@ -641,12 +670,37 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
               ) : offices.length === 0 ? (
                 <p className="text-sm text-slate-400 px-4 py-3">Няма намерени офиси за този град.</p>
               ) : (
+                <>
+                {/* поле за писане най-отгоре — като в MaxCart */}
+                <div className="p-2 border-b border-amber-100">
+                  <input
+                    ref={officeSearchRef}
+                    type="text"
+                    inputMode="search"
+                    autoComplete="off"
+                    aria-label="Търсене на офис"
+                    value={officeQuery}
+                    onChange={(e) => setOfficeQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const f = filterOffices(offices, officeQuery);
+                        if (f.length >= 1) { setOffice(f[0]); setOfficeOpen(false); setOfficeQuery(''); }
+                      }
+                      if (e.key === 'Escape') { setOfficeOpen(false); setOfficeQuery(''); }
+                    }}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-base text-slate-800 outline-none focus:border-amber-400"
+                  />
+                </div>
+                {filterOffices(offices, officeQuery).length === 0 ? (
+                  <p className="text-sm text-slate-500 px-4 py-3">Няма намерени резултати за „{officeQuery}“</p>
+                ) : (
                 <ul className="max-h-64 overflow-y-auto divide-y divide-amber-50">
-                  {offices.map((o) => (
+                  {filterOffices(offices, officeQuery).map((o) => (
                     <li key={`${o.id}`}>
                       <button
                         type="button"
-                        onClick={() => { setOffice(o); setOfficeOpen(false); }}
+                        onClick={() => { setOffice(o); setOfficeOpen(false); setOfficeQuery(''); }}
                         className={`w-full text-left px-4 py-3 hover:bg-amber-50 flex flex-col ${office?.id === o.id ? 'bg-emerald-50' : ''}`}
                       >
                         <span className="font-semibold text-slate-800 text-sm flex items-center gap-2">
@@ -657,6 +711,8 @@ export function CourierPicker({ onChange }: { onChange: (s: CourierSelection) =>
                     </li>
                   ))}
                 </ul>
+                )}
+                </>
               )}
             </div>
           )}
