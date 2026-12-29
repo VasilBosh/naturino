@@ -114,6 +114,28 @@ const storeGroups: StoreGroup[] = [
     ],
   },
   {
+    city: 'Доспат',
+    count: 1,
+    stores: [
+      {
+        name: 'Аптека „Елит“',
+        address: 'ул. „Тракия“ № 6Г, 4831 гр. Доспат',
+        type: 'Аптека',
+      },
+    ],
+  },
+  {
+    city: 'Тутракан',
+    count: 1,
+    stores: [
+      {
+        name: 'Здравословен магазин „Нова Линия“',
+        address: 'ул. „Ана Вентура“ № 8, 7600 Тутракан',
+        type: 'Специализиран магазин',
+      },
+    ],
+  },
+  {
     city: 'Пловдив',
     count: 2,
     stores: [
@@ -287,21 +309,21 @@ export function PharmacistReview() {
                   <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2 min-w-0">
 
                     <span className="shrink-0 text-3xl sm:text-5xl font-black leading-none text-amber-300">
-                      14
+                      16
                     </span>
 
                     <span className="min-w-0 text-xl sm:text-2xl font-black leading-tight break-words pb-1">
-                      обекта в 7 града
+                      обекта в 9 града
                     </span>
 
                   </div>
 
                   <p className="mt-4 w-full min-w-0 text-sm sm:text-base leading-relaxed text-emerald-100 break-words">
                     <strong className="text-white">
-                      13 обекта са налични сега,
+                      16 обекта в партньорската ни мрежа,
                     </strong>{' '}
-                    а новият обект на Аптеки Апостолов в Пловдив се
-                    присъединява към мрежата{' '}
+                    като новият обект на Аптеки Апостолов в Пловдив
+                    отваря{' '}
                     <strong className="text-amber-300">
                       скоро.
                     </strong>
@@ -554,7 +576,7 @@ export function PharmacistReview() {
                 </div>
 
                 <p className="mt-2 text-lg sm:text-xl font-black text-white break-words">
-                  14 партньорски обекта • 7 града
+                  16 партньорски обекта • 9 града
                 </p>
 
               </div>

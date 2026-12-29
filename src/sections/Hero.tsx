@@ -671,7 +671,7 @@ export function Hero() {
               <p className="mt-3 text-base sm:text-lg md:text-xl text-emerald-100 leading-relaxed">
                 Вече можеш да откриеш Naturino Kids и на място — в{' '}
                 <strong className="text-amber-300">
-                  14 физически обекта в 7 града в страната.
+                  16 физически обекта в 9 града в страната.
                 </strong>
               </p>
 

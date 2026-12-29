@@ -30,6 +30,8 @@ const logos: Logo[] = [
   { src: '/logo/tkpharm.webp',     alt: 'TK Pharm',                sizeClasses: 'w-40 sm:w-40' },
   { src: '/logo/perla.webp',       alt: 'Perla 1',                 sizeClasses: 'w-50 sm:w-50' },
   { src: '/logo/Floris.webp',      alt: 'Floris',                  sizeClasses: 'w-40 sm:w-40' },
+  { src: '/logo/Аптека Елит.webp', alt: 'Аптека Елит',             sizeClasses: 'w-28 sm:w-40' },
+  { src: '/logo/Nova Linia.webp',  alt: 'Здравословен магазин Нова Линия', sizeClasses: 'w-20 sm:w-28' },
   // ---- нов партньор -> добави ред тук ----
 ];
 
