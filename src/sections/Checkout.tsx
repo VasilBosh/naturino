@@ -73,6 +73,27 @@ const readCookie = (name: string): string => {
   }
 };
 
+// IP адресът на клиента (за Facebook CAPI — Meta го иска заедно с браузъра).
+// Взима се предварително от Cloudflare, докато човекът попълва формата. Ако не успее —
+// остава празно и поръчката минава както винаги: никога не я бави и не хвърля грешка.
+let clientIp = '';
+let clientIpAsked = false;
+const loadClientIp = () => {
+  if (clientIpAsked) return;
+  clientIpAsked = true;
+  try {
+    fetch('https://naturino-couriers.bulgariaherbal.workers.dev/cdn-cgi/trace', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.text() : ''))
+      .then((t) => {
+        const m = t.match(/^ip=([0-9a-f.:]{3,45})$/im);
+        if (m) clientIp = m[1];
+      })
+      .catch(() => { clientIpAsked = false; });
+  } catch {
+    /* без IP — поръчката не зависи от него */
+  }
+};
+
 
 // ==========================================================
 // 🛡️ CLOUDFLARE TURNSTILE — проверка „човек ли е“
@@ -146,6 +167,7 @@ export function Checkout() {
 
   // Изоставени колички: уникален номер на тази "количка" + какво вече сме пратили
   const leadIdRef = useRef(newLeadId());
+  useEffect(() => { loadClientIp(); }, []);
   const lastAbandonSigRef = useRef('');
 
   // Рефове — държат стойност веднага, без да чакат React да прерисува
@@ -856,6 +878,7 @@ export function Checkout() {
       turnstileToken,
       // НОВО: за Facebook CAPI — браузърът и бисквитките на пиксела (по-добро съвпадение в Meta)
       ua: navigator.userAgent,
+      ip: clientIp,
       fbp: readCookie('_fbp'),
       fbc: readCookie('_fbc'),
     };
