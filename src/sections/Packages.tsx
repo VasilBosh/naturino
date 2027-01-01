@@ -28,9 +28,14 @@ import {
 
 const BADGE: Record<number, string> = {
   2: '',
-  3: '🚚 БЕЗПЛАТНА ДОСТАВКА',
+  3: '🔥 НАЙ-ПРОДАВАН с безплатна доставка',
   4: '⭐ НАЙ-ИЗГОДНО',
 };
+
+// Колко най-малко спестява човек спрямо същия брой, поръчан поотделно (по 1 бр. + доставка всеки път).
+// Сметнато с НАЙ-ЕВТИНАТА доставка (автомат на Спиди 2,45 €): 3 × 26,35 − 68,80 = 10,25; 4 × 26,35 − 86,90 = 18,50.
+// ⚠️ Ако се сменят цените — сменете и тук.
+const SAVE_VS_SEPARATE: Record<number, number> = { 3: 10, 4: 18 };
 
 function selectPackage(qty: number) {
   window.dispatchEvent(new CustomEvent(SELECT_PACKAGE_EVENT, { detail: qty }));
@@ -227,7 +232,7 @@ export function Packages({ id }: { id: string }) {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6 max-w-5xl mx-auto md:items-center">
           {getPacks().map((qty) => {
             if (promo && qty === PROMO_PACK) return <ChristmasCard key="xmas" />;
-            const best = qty === 4;
+            const best = qty === 3; // акцентът е върху 3 броя
             const price = priceFor(qty);
             const saving = savingFor(qty);
             const free = hasFreeShipping(qty);
@@ -263,21 +268,25 @@ export function Packages({ id }: { id: string }) {
 
                   <div className="mt-1 flex items-baseline gap-2 md:justify-center flex-wrap">
                     <span className="text-2xl md:text-3xl font-black text-emerald-600 whitespace-nowrap">{eur(price)}</span>
-                    <span className="text-sm text-slate-400 line-through whitespace-nowrap">{eur(regularPriceFor(qty))}</span>
+                    {!SAVE_VS_SEPARATE[qty] && (
+                      <span className="text-sm text-slate-400 line-through whitespace-nowrap">{eur(regularPriceFor(qty))}</span>
+                    )}
                   </div>
 
-                  <p className="text-xs md:text-sm text-slate-500 font-semibold">{eur(price / qty)} на брой</p>
+                  <p className="text-xs md:text-sm text-slate-500 font-semibold">{eur(price / qty)} на брой{qty === 3 ? ' • стига за около 2 месеца' : ''}</p>
 
                   <ul className="mt-2 space-y-1 text-xs md:text-sm font-semibold text-slate-700 md:inline-block md:text-left">
                     <li className="flex items-center gap-1.5">
                       <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                      Спестявате {eur(saving)}
+                      {SAVE_VS_SEPARATE[qty]
+                        ? `Спестявате над ${SAVE_VS_SEPARATE[qty]} € спрямо ${qty} отделни поръчки`
+                        : `Спестявате ${eur(saving)}`}
                     </li>
                     <li className={`flex items-center gap-1.5 ${free ? 'text-emerald-700' : 'text-slate-500'}`}>
                       <Truck className="w-4 h-4 flex-shrink-0" />
                       {free ? 'Безплатна доставка' : 'Доставка по тарифа'}
                     </li>
-                    {best && (
+                    {qty === 4 && (
                       <li className="flex items-center gap-1.5 text-emerald-700">
                         <Star className="w-4 h-4 flex-shrink-0" />
                         Най-ниска цена на брой
