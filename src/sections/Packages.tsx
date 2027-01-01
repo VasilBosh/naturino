@@ -28,14 +28,44 @@ import {
 
 const BADGE: Record<number, string> = {
   2: '',
-  3: '🔥 НАЙ-ПРОДАВАН с безплатна доставка',
+  3: '🔥 НАЙ-ПРОДАВАН',
   4: '⭐ НАЙ-ИЗГОДНО',
 };
+
+// Втори ред под надписа
+const BADGE_SUB: Record<number, string> = { 3: 'с безплатна доставка' };
 
 // Колко най-малко спестява човек спрямо същия брой, поръчан поотделно (по 1 бр. + доставка всеки път).
 // Сметнато с НАЙ-ЕВТИНАТА доставка (автомат на Спиди 2,45 €): 3 × 26,35 − 68,80 = 10,25; 4 × 26,35 − 86,90 = 18,50.
 // ⚠️ Ако се сменят цените — сменете и тук.
 const SAVE_VS_SEPARATE: Record<number, number> = { 3: 10, 4: 18 };
+
+// 🎨 Цветове на отличените карти: 3 опаковки — червено, 4 опаковки — ярко лилаво.
+const THEME: Record<number, { glow: string; card: string; badge: string; price: string; button: string }> = {
+  3: {
+    glow: 'from-red-500 via-orange-400 to-red-600',
+    card: 'border-4 border-red-500 bg-gradient-to-b from-red-50 via-white to-red-50',
+    badge: 'bg-gradient-to-r from-red-600 via-red-500 to-orange-500 text-white ring-2 ring-white',
+    price: 'text-red-600',
+    button: 'bg-gradient-to-r from-red-600 via-red-500 to-orange-500 hover:from-red-700 hover:to-orange-600 text-white shadow-red-300',
+  },
+  4: {
+    glow: 'from-violet-600 via-fuchsia-500 to-purple-600',
+    card: 'border-4 border-violet-500 bg-gradient-to-b from-violet-100 via-white to-fuchsia-50',
+    badge: 'bg-gradient-to-r from-violet-700 via-purple-600 to-fuchsia-600 text-white ring-2 ring-white',
+    price: 'text-violet-700',
+    button: 'bg-gradient-to-r from-violet-700 via-purple-600 to-fuchsia-600 hover:from-violet-800 hover:to-fuchsia-700 text-white shadow-violet-300',
+  },
+};
+
+// Светене зад картата и отблясък през нея (само opacity/transform — леко за телефона)
+const CARD_CSS = `
+@keyframes pk_glow { 0%,100% { opacity:.5 } 50% { opacity:.95 } }
+.pk-glow { animation: pk_glow 2.2s ease-in-out infinite }
+@keyframes pk_shine { 0%,55% { transform:translateX(-160%) skewX(-18deg) } 100% { transform:translateX(420%) skewX(-18deg) } }
+.pk-shine { animation: pk_shine 4s ease-in-out infinite; background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent) }
+@media (prefers-reduced-motion: reduce) { .pk-glow { animation:none } .pk-shine { display:none } }
+`;
 
 function selectPackage(qty: number) {
   window.dispatchEvent(new CustomEvent(SELECT_PACKAGE_EVENT, { detail: qty }));
@@ -211,6 +241,7 @@ export function Packages({ id }: { id: string }) {
   const promo = isPromoActive();
   return (
     <section id={id} className="py-10 md:py-16 bg-gradient-to-b from-white via-emerald-50/60 to-white overflow-x-clip">
+      <style>{CARD_CSS}</style>
       <div className="container-custom">
         <div className="text-center max-w-3xl mx-auto mb-6 md:mb-10">
           <div className="inline-flex items-center gap-2 bg-rose-100 text-rose-700 px-4 py-2 rounded-full text-sm font-bold mb-3 md:mb-4">
@@ -229,30 +260,23 @@ export function Packages({ id }: { id: string }) {
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-6 max-w-5xl mx-auto md:items-center">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-11 md:gap-7 max-w-5xl mx-auto md:items-center">
           {getPacks().map((qty) => {
             if (promo && qty === PROMO_PACK) return <ChristmasCard key="xmas" />;
-            const best = qty === 3; // акцентът е върху 3 броя
+            const theme = THEME[qty]; // 3 = червена, 4 = лилава
             const price = priceFor(qty);
             const saving = savingFor(qty);
             const free = hasFreeShipping(qty);
             return (
-              <div
-                key={qty}
-                className={`relative flex md:flex-col items-center gap-4 md:gap-0 bg-white rounded-3xl p-4 md:p-6 border-2 shadow-lg transition-transform md:hover:-translate-y-1 ${
-                  best ? 'border-emerald-500 shadow-emerald-200/60 ring-4 ring-emerald-100' : 'border-slate-200'
-                }`}
-              >
-                {BADGE[qty] && (
-                  <div
-                    className={`absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full text-[11px] md:text-xs font-black shadow-md ${
-                      best ? 'bg-emerald-600 text-white' : 'bg-amber-400 text-amber-950'
-                    }`}
-                  >
-                    {BADGE[qty]}
-                  </div>
+              <div key={qty} className="relative rounded-3xl transition-transform md:hover:-translate-y-1">
+                {theme && (
+                  <div className={`pk-glow pointer-events-none absolute -inset-2 md:-inset-3 rounded-[2rem] bg-gradient-to-br ${theme.glow} blur-lg md:blur-xl`} />
                 )}
-
+                <div
+                  className={`relative flex md:flex-col items-center gap-4 md:gap-0 rounded-3xl p-4 md:p-6 shadow-lg ${
+                    theme ? `pt-9 md:pt-9 ${theme.card}` : 'bg-white border-2 border-slate-200'
+                  }`}
+                >
                 <img
                   src={`/images/packages/paket-${qty}.webp`}
                   alt={`Naturino Kids — пакет ${qty} опаковки`}
@@ -267,7 +291,7 @@ export function Packages({ id }: { id: string }) {
                   <h3 className="text-lg md:text-xl font-black text-slate-900">{qty} опаковки</h3>
 
                   <div className="mt-1 flex items-baseline gap-2 md:justify-center flex-wrap">
-                    <span className="text-2xl md:text-3xl font-black text-emerald-600 whitespace-nowrap">{eur(price)}</span>
+                    <span className={`text-2xl md:text-3xl font-black ${theme?.price ?? 'text-emerald-600'} whitespace-nowrap`}>{eur(price)}</span>
                     {!SAVE_VS_SEPARATE[qty] && (
                       <span className="text-sm text-slate-400 line-through whitespace-nowrap">{eur(regularPriceFor(qty))}</span>
                     )}
@@ -298,15 +322,28 @@ export function Packages({ id }: { id: string }) {
                     type="button"
                     onClick={() => selectPackage(qty)}
                     className={`mt-3 md:mt-5 w-full min-h-12 px-4 py-3 rounded-2xl font-black text-sm md:text-base flex items-center justify-center gap-2 transition active:scale-[0.98] shadow-lg ${
-                      best
-                        ? 'bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-200'
-                        : 'bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-amber-100'
+                      theme?.button ?? 'bg-amber-400 hover:bg-amber-500 text-amber-950 shadow-amber-100'
                     }`}
                   >
                     <ShoppingCart className="w-5 h-5 flex-shrink-0" />
                     Избирам {qty} опаковки
                   </button>
                 </div>
+                {theme && (
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[1.25rem]">
+                    <div className="pk-shine absolute -inset-y-4 left-0 w-1/4" />
+                  </div>
+                )}
+                </div>
+
+                {BADGE[qty] && (
+                  <div
+                    className={`absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-center px-5 py-1.5 rounded-2xl font-black shadow-lg leading-tight ${theme?.badge ?? 'bg-amber-400 text-amber-950'}`}
+                  >
+                    <span className="block text-[17px] md:text-[15px] lg:text-[19px]">{BADGE[qty]}</span>
+                    {BADGE_SUB[qty] && <span className="block text-[13px] md:text-xs lg:text-sm">{BADGE_SUB[qty]}</span>}
+                  </div>
+                )}
               </div>
             );
           })}
