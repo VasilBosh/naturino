@@ -98,7 +98,7 @@ export function Solution() {
 
                 <div className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-white text-xs sm:text-sm font-black tracking-wide shadow-lg shadow-emerald-300/50">
                   <Sparkles className="w-4 h-4 animate-pulse" />
-                  УНИКАЛНИЯ МЕХАНИЗЪМ НА NATURINO KIDS
+                  УНИКАЛНИЯТ МЕХАНИЗЪМ НА NATURINO KIDS
                 </div>
 
               </div>
@@ -157,10 +157,10 @@ export function Solution() {
 
                   <div className="rounded-2xl bg-white border border-emerald-100 p-4 text-center shadow-sm">
                     <div className="text-3xl font-black text-emerald-600">
-                      98%
+                      +25.4%
                     </div>
                     <p className="text-xs font-bold text-slate-600 mt-1">
-                      усвояемост
+                      по-висока защитна сила (шипка + арония в изследване от БАН)
                     </p>
                   </div>
 
@@ -178,13 +178,19 @@ export function Solution() {
                     </div>
 
                     <p className="text-[15px] md:text-base leading-7 text-slate-700">
-                      Именно той осигурява над
-                      <strong className="text-emerald-700">
-                        {' '}98% усвояемост{' '}
-                      </strong>
-                      на останалите девет билки, подбрани по специална фитотерапевтична таблица
-                      и съобразени с детския организъм до най-малките.
-                    </p>
+  В комбинация с останалите девет билки — сред които синергичната двойка
+  <strong className="text-emerald-700">
+    {' '}шипка и арония{' '}
+  </strong>
+  — планинският лимон работи в пълна синергия за силна подкрепа на детския организъм
+  по напълно естествен път. В лабораторен тест на БАН (2014 г.) равни части водни екстракти
+  от шипка и арония показват
+  <strong className="text-emerald-700">
+    {' '}+25.4% по-висок антиоксидантен капацитет{' '}
+  </strong>
+  от очакваното — защото естествените вещества в шипката пазят и подсилват действието
+  на аронията, вместо двете да действат поотделно.
+</p>
 
                   </div>
 
@@ -199,6 +205,10 @@ export function Solution() {
                   </p>
 
                 </div>
+
+                <p className="text-[11px] leading-relaxed text-slate-500 text-center px-2">
+                  *Измерен лабораторен ORAC капацитет при равни части водни екстракти от шипка и арония (БАН, 2014 г.).
+                </p>
 
               </div>
 
